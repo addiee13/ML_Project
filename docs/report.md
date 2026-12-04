@@ -5,7 +5,7 @@
 
 ## Abstract
 
-This report covers two machine learning projects: supervised spam classification and unsupervised clustering of dry bean measurements. In Project 1, we combine two heterogeneous text corpora and remove 103 duplicate messages, leaving 4,193 unique examples for stratified 5-fold cross-validation. With TF-IDF features fit strictly inside each training fold, we compare nine classifiers. A Calibrated Linear SVM ($C=2.0$, Platt sigmoid scaling) achieves $0.9740 \pm 0.0053$ Accuracy, $0.9617 \pm 0.0079$ Macro-F1, and $0.9401 \pm 0.0123$ Spam F1. Paired $t$-tests against SGD ($p=0.579$) and LinearSVC ($p=0.205$) show comparable F1 scores, but probability calibration lets us tune the decision threshold for asymmetric error costs. Moving the threshold from $\tau=0.50$ to $\tau=0.70$ cuts the Ham False Positive Rate by 49.2% (from 0.0185 to 0.0094, or 31 false positives out of 3,290 legitimate messages) while keeping Spam F1 at 0.9133. We also inspect five false positives and five false negatives to identify recurring failure modes, and generate predictions for 6,447 test emails (79.17% Ham, 20.83% Spam).
+This report covers two machine learning projects: supervised spam classification and unsupervised clustering of dry bean measurements. In Project 1, we combine two heterogeneous text corpora and remove 103 duplicate messages, leaving 4,193 unique examples for stratified 5-fold cross-validation. With TF-IDF features fit strictly inside each training fold, we compare nine classifiers. A Calibrated Linear SVM ($C=2.0$, Platt sigmoid scaling) achieves $0.9740 \pm 0.0060$ Accuracy, $0.9617 \pm 0.0088$ Macro-F1, and $0.9401 \pm 0.0138$ Spam F1. Paired $t$-tests against SGD ($p=0.579$) and LinearSVC ($p=0.205$) show comparable F1 scores, but probability calibration lets us tune the decision threshold for asymmetric error costs. Moving the threshold from $\tau=0.50$ to $\tau=0.70$ cuts the Ham False Positive Rate by 49.2% (from 0.0185 to 0.0094, or 31 false positives out of 3,290 legitimate messages) while keeping Spam F1 at 0.9133. We also inspect five false positives and five false negatives to identify recurring failure modes, and generate predictions for 6,447 test emails (79.17% Ham, 20.83% Spam).
 
 In Project 2, we cluster 13,611 dry bean samples across 16 geometric features while keeping the `Class` column completely isolated. Standardizing the features and applying PCA shows that four components capture 95.02% of total variance, compared with 89.90% from the three components above the Kaiser threshold ($\lambda > 1.0$). Comparing K-Means and Gaussian Mixture Models ($k=7$) on both 16D standardized features and 4D PCA space, K-Means on 4D PCA achieves the strongest internal validation scores (Silhouette 0.3277, Calinski–Harabasz 9,134.22, Davies–Bouldin 1.0328) and high stability across 10 random seeds (mean pairwise ARI 0.9978). The resulting seven clusters correspond to distinct seed size and shape profiles.
 
@@ -44,29 +44,29 @@ All nine models are evaluated on the exact same Stratified 5-Fold Cross-Validati
 | Logistic Regression ($C=10.0$) | Weak L2 regularization, `lbfgs` |
 | Logistic Regression (Balanced) | $C=5.0$, `class_weight='balanced'`, `lbfgs` |
 | Linear SVM (`LinearSVC`) | $C=1.0$, squared hinge loss, L2 penalty |
-| **Calibrated Linear SVM** | `LinearSVC` ($C=2.0$) + 5-fold Platt sigmoid scaling |
+| **Calibrated Linear SVM** | `LinearSVC` ($C=2.0$) + 3-fold Platt sigmoid scaling (`cv=3`) |
 | Random Forest ($n=100$) | 100 trees, Gini impurity, `max_features='sqrt'` |
-| SGD Classifier (Mod. Huber) | Modified Huber loss, $\alpha=10^{-4}$, ElasticNet ($\rho=0.15$) |
+| SGD Classifier (Mod. Huber) | Modified Huber loss, $\alpha=10^{-4}$, L2 penalty |
 
 ### 2.3 Cross-Validation Results and Model Selection
 
 | Model | Accuracy | Macro-F1 | Spam Precision | Spam Recall | Spam F1 | Ham FPR |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Calibrated Linear SVM ($C=2.0$)** | **0.9740±0.0053** | **0.9617±0.0079** | 0.9336±0.0155 | **0.9469±0.0186** | **0.9401±0.0123** | 0.0185±0.0046 |
-| SGD Classifier (Modified Huber) | 0.9738±0.0066 | 0.9603±0.0103 | 0.9650±0.0115 | 0.9115±0.0303 | 0.9372±0.0164 | 0.0091±0.0032 |
-| Logistic Regression (Balanced, $C=5.0$) | 0.9714±0.0064 | 0.9575±0.0096 | 0.9375±0.0132 | 0.9292±0.0235 | 0.9332±0.0152 | 0.0170±0.0038 |
-| Linear SVM (`LinearSVC`, $C=1.0$) | 0.9714±0.0066 | 0.9565±0.0104 | 0.9644±0.0088 | 0.9004±0.0293 | 0.9311±0.0167 | 0.0091±0.0024 |
-| Logistic Regression ($C=10.0$) | 0.9638±0.0065 | 0.9440±0.0106 | 0.9664±0.0030 | 0.8616±0.0301 | 0.9108±0.0172 | 0.0082±0.0007 |
-| Random Forest ($n=100$) | 0.9344±0.0093 | 0.8919±0.0170 | 0.9714±0.0090 | 0.7165±0.0421 | 0.8241±0.0286 | 0.0058±0.0018 |
-| ComplementNB | 0.9318±0.0096 | 0.8885±0.0180 | 0.9506±0.0121 | 0.7209±0.0468 | 0.8191±0.0303 | 0.0103±0.0026 |
-| Logistic Regression ($C=1.0$) | 0.9222±0.0087 | 0.8672±0.0175 | 0.9836±0.0111 | 0.6500±0.0435 | 0.7818±0.0300 | 0.0030±0.0021 |
-| MultinomialNB (Baseline) | 0.8781±0.0113 | 0.7657±0.0288 | **1.0000±0.0000** | 0.4341±0.0527 | 0.6035±0.0515 | **0.0000±0.0000** |
+| **Calibrated Linear SVM ($C=2.0$)** | **0.9740±0.0060** | **0.9617±0.0088** | 0.9336±0.0173 | **0.9469±0.0208** | **0.9401±0.0138** | 0.0185±0.0052 |
+| SGD Classifier (Modified Huber) | 0.9738±0.0074 | 0.9603±0.0115 | 0.9650±0.0128 | 0.9115±0.0339 | 0.9372±0.0184 | 0.0091±0.0036 |
+| Logistic Regression (Balanced, $C=5.0$) | 0.9714±0.0071 | 0.9575±0.0108 | 0.9375±0.0148 | 0.9292±0.0262 | 0.9332±0.0170 | 0.0170±0.0042 |
+| Linear SVM (`LinearSVC`, $C=1.0$) | 0.9714±0.0074 | 0.9565±0.0116 | 0.9644±0.0098 | 0.9004±0.0328 | 0.9311±0.0187 | 0.0091±0.0026 |
+| Logistic Regression ($C=10.0$) | 0.9638±0.0073 | 0.9440±0.0118 | 0.9664±0.0034 | 0.8616±0.0336 | 0.9108±0.0192 | 0.0082±0.0008 |
+| Random Forest ($n=100$) | 0.9344±0.0103 | 0.8919±0.0191 | 0.9714±0.0101 | 0.7165±0.0470 | 0.8241±0.0320 | 0.0058±0.0020 |
+| ComplementNB | 0.9318±0.0107 | 0.8885±0.0201 | 0.9506±0.0135 | 0.7209±0.0523 | 0.8191±0.0339 | 0.0103±0.0029 |
+| Logistic Regression ($C=1.0$) | 0.9222±0.0097 | 0.8672±0.0196 | 0.9836±0.0124 | 0.6500±0.0486 | 0.7818±0.0336 | 0.0030±0.0024 |
+| MultinomialNB (Baseline) | 0.8781±0.0126 | 0.7657±0.0322 | **1.0000±0.0000** | 0.4341±0.0590 | 0.6035±0.0575 | **0.0000±0.0000** |
 
-The MultinomialNB baseline achieves 1.0000 Spam Precision and 0.0000 Ham FPR, but misses over half of all spam (Recall $0.4341 \pm 0.0527$, Spam F1 $0.6035 \pm 0.0515$) because the 3.64:1 Ham prior pulls uncalibrated posteriors below the boundary. Linear margin classifiers and regularized logistic regression perform substantially better on sparse TF-IDF vectors than Random Forest (0.8241 Spam F1), which struggles with high-dimensional sparse splits.
+The MultinomialNB baseline achieves 1.0000 Spam Precision and 0.0000 Ham FPR, but misses over half of all spam (Recall $0.4341 \pm 0.0590$, Spam F1 $0.6035 \pm 0.0575$) because the 3.64:1 Ham prior pulls uncalibrated posteriors below the boundary. Linear margin classifiers and regularized logistic regression perform substantially better on sparse TF-IDF vectors than Random Forest (0.8241 Spam F1), which struggles with high-dimensional sparse splits.
 
-Calibrated Linear SVM ($C=2.0$) reaches the highest Accuracy ($0.9740 \pm 0.0053$), Macro-F1 ($0.9617 \pm 0.0079$), and Spam F1 ($0.9401 \pm 0.0123$). SGD with Modified Huber loss (0.9372 Spam F1, 0.0091 Ham FPR) and uncalibrated LinearSVC (0.9311 Spam F1, 0.0091 Ham FPR) are close behind; paired two-tailed $t$-tests across the five folds show that the Spam F1 differences between Calibrated Linear SVM and SGD ($t=0.603, p=0.579$) or LinearSVC ($t=1.513, p=0.205$) are not statistically significant.
+Calibrated Linear SVM ($C=2.0$) reaches the highest Accuracy ($0.9740 \pm 0.0060$), Macro-F1 ($0.9617 \pm 0.0088$), and Spam F1 ($0.9401 \pm 0.0138$). SGD with Modified Huber loss (0.9372 Spam F1, 0.0091 Ham FPR) and uncalibrated LinearSVC (0.9311 Spam F1, 0.0091 Ham FPR) are close behind; paired two-tailed $t$-tests across the five folds show that the Spam F1 differences between Calibrated Linear SVM and SGD ($t=0.603, p=0.579$) or LinearSVC ($t=1.513, p=0.205$) are not statistically significant.
 
-**Why Calibrated Linear SVM:** We select Calibrated Linear SVM ($C=2.0$) because `CalibratedClassifierCV` fits Platt sigmoid parameters $(A, B)$ on internal 5-fold cross-validation margins:
+**Why Calibrated Linear SVM:** We select Calibrated Linear SVM ($C=2.0$) because `CalibratedClassifierCV` fits Platt sigmoid parameters $(A, B)$ on internal 3-fold cross-validation margins (`cv=3`):
 
 $$P(y=1 \mid \mathbf{x}) = \frac{1}{1 + \exp\left(A \cdot f(\mathbf{x}) + B\right)}$$
 
@@ -109,7 +109,7 @@ Three main failure patterns emerge from inspecting five False Positives ($P(\tex
 | FN 5 (#332) | Spam | 0.2154 | Legal/billing disclaimer style (`"0A$NETWORKS allow companies to bill for SMS..."`) lacking promotional words. | Add disclaimer-token density and uppercase-ratio features. |
 
 ### 2.6 Final Test Predictions
-We refit the Calibrated Linear SVM ($C=2.0$) on all 4,193 clean training emails and predicted labels for the 6,447 test messages in `spam_test.csv` at $\tau=0.50$. The output (`Dalwai_Spam.txt`, 6,447 lines, no header) predicts **5,104 Ham (79.17%)** and **1,343 Spam (20.83%)**, matching the clean training prior (78.46% Ham / 21.54% Spam) within 0.71%.
+We refit the Calibrated Linear SVM ($C=2.0$) on all 4,193 clean training emails and predicted labels for the 6,447 test messages in `spam_test.csv` at $\tau=0.50$. The output (`Spam_Predictions.txt`, 6,447 lines, no header) predicts **5,104 Ham (79.17%)** and **1,343 Spam (20.83%)**, matching the clean training prior (78.46% Ham / 21.54% Spam) within 0.71%.
 
 ---
 
@@ -135,14 +135,14 @@ Physical size features in the bean dataset are heavily correlated (e.g., `Area`,
 **Kaiser Rule vs. 95% Variance:** The Kaiser criterion ($\lambda_i > 1.0$) retains 3 components (89.90% cumulative variance). Adopting a 95\% variance threshold retains 4 components (**95.02%** cumulative variance), reducing dimensionality by 75\% (16D $\to$ 4D) while keeping PC4 ($\lambda_4=0.8183$, driven by `Extent`), which helps separate compact seeds from irregular shapes.
 
 ### 3.3 Clustering Comparison ($k=7$) and Stability
-We benchmarked K-Means (`k-means++`, `n_init=10`) and Gaussian Mixture Models (full covariance, `n_init=10`) with $k=7$ on both 16D standardized features and 4D PCA features:
+We benchmarked K-Means (`k-means++`, `n_init=10`) and Gaussian Mixture Models (full covariance, `n_init=5`, `max_iter=200`) with $k=7$ on both 16D standardized features and 4D PCA features:
 
-| Configuration | Algorithm | Feature Space | Silhouette ($\uparrow$) | Calinski–Harabasz ($\uparrow$) | Davies–Bouldin ($\downarrow$) | Cluster Sizes ($k=7$) |
-|---|---|---|---:|---:|---:|---|
-| Config 1 | K-Means | Standardized (16D) | 0.3094 | 7,848.44 | 1.0993 | 3111, 541, 3157, 520, 2480, 2033, 1769 |
-| **Config 2 (Selected)** | **K-Means** | **PCA (4D, 95.02%)** | **0.3277** | **9,134.22** | **1.0328** | 519, 3262, 2476, 2021, 521, 3042, 1770 |
-| Config 3 | GMM | Standardized (16D) | 0.2898 | 6,426.16 | 1.6592 | 3191, 693, 2836, 520, 2514, 1984, 1873 |
-| Config 4 | GMM | PCA (4D, 95.02%) | 0.3020 | 7,618.59 | 1.2245 | 1875, 2699, 522, 1591, 2547, 3546, 831 |
+| Configuration | Algorithm | Feature Space | Silhouette (Algo $\uparrow$) | Silhouette (16D $\uparrow$) | Calinski–Harabasz ($\uparrow$) | Davies–Bouldin ($\downarrow$) | Cluster Sizes ($k=7$) |
+|---|---|---|---:|---:|---:|---:|---|
+| Config 1 | K-Means | Standardized (16D) | 0.3094 | **0.3094** | 7,848.44 | 1.0993 | 3111, 541, 3157, 520, 2480, 2033, 1769 |
+| **Config 2 (Selected)** | **K-Means** | **PCA (4D, 95.02%)** | **0.3277** | 0.3076 | **9,134.22** | **1.0328** | 519, 3262, 2476, 2021, 521, 3042, 1770 |
+| Config 3 | GMM | Standardized (16D) | 0.2898 | 0.2898 | 6,426.16 | 1.6592 | 3191, 693, 2836, 520, 2514, 1984, 1873 |
+| Config 4 | GMM | PCA (4D, 95.02%) | 0.3020 | 0.2836 | 7,618.59 | 1.2245 | 1875, 2699, 522, 1591, 2547, 3546, 831 |
 
 Config 2 (K-Means on 4D PCA) achieves the best Silhouette (0.3277), Calinski–Harabasz (9,134.22), and Davies–Bouldin (1.0328) scores. Evaluating Config 2's labels back in the original 16D standardized space yields 0.3076 Silhouette, 7,817.26 Calinski–Harabasz, and 1.1061 Davies–Bouldin—essentially matching 16D K-Means while cutting feature dimensions by 75%. Across 10 random seeds ($\{0, 1, 7, 13, 21, 42, 99, 123, 777, 2024\}$), Config 2 achieved a mean pairwise Adjusted Rand Index (ARI) of **0.9978** (range $[0.9939, 1.0000]$).
 
@@ -162,7 +162,7 @@ Config 2 (K-Means on 4D PCA) achieves the best Silhouette (0.3277), Calinski–H
 | C5 | 3,042 | 22.35% | 44,602 ± 5,387 | 299.11 ± 19.40 | 1.576 ± 0.088 | 0.796 ± 0.022 | Medium Compact Oval |
 | C6 | 1,770 | 13.00% | 53,695 ± 7,229 | 373.64 ± 28.91 | 2.039 ± 0.122 | 0.699 ± 0.021 | Long Cylindrical Kidney |
 
-We select Config 2 (K-Means on 4D PCA) for the final submission (`Dalwai_DryBeanClusters.csv`, 13,612 lines: `sample_id,Class_id`, rows 1 to 13,611, cluster IDs 0–6).
+We select Config 2 (K-Means on 4D PCA) for the final submission (`DryBean_Clusters.csv`, 13,612 lines: `sample_id,Class_id`, rows 1 to 13,611, cluster IDs 0–6).
 
 ---
 

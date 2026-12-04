@@ -11,7 +11,7 @@ Course project repository covering two end-to-end machine learning pipelines:
 ## Requirements & Setup
 
 - **Python:** 3.10+ (tested on Python 3.13.2)
-- **Dependencies:** Pinned in `requirements.txt` (`numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`, `seaborn`, `openpyxl`, `python-pptx`, `reportlab`)
+- **Dependencies:** Pinned in `requirements.txt` (`numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`, `seaborn`, `openpyxl`)
 
 ```bash
 python3 -m venv venv
@@ -51,17 +51,17 @@ cd docs && pdflatex -interaction=nonstopmode report.tex && pdflatex -interaction
 │   ├── report.pdf             # Compiled project report
 │   └── report.md              # Markdown version of the project report
 ├── report.pdf                 # Top-level copy of the compiled report (<= 6 pages)
-├── Dalwai_Spam.txt            # Final test predictions (6,447 lines, 0/1, no header)
-├── Dalwai_DryBeanClusters.csv # Final cluster assignments (13,611 rows, sample_id,Class_id)
-├── presentation_slides.pdf    # 5-minute presentation slides (PDF)
-└── presentation_slides.pptx   # 5-minute presentation slides (PowerPoint)
+├── Spam_Predictions.txt       # Final test predictions (6,447 lines, 0/1, no header)
+├── DryBean_Clusters.csv       # Final cluster assignments (13,611 rows, sample_id,Class_id)
+├── ML_Project_Final_Updated.key # 5-minute presentation slides (Keynote)
+└── presentation_slides.pdf    # 5-minute presentation slides (PDF)
 ```
 
 ## Expected Outputs
 
 | Deliverable | Format & Verification |
 |---|---|
-| `Dalwai_Spam.txt` | 6,447 lines, no header, binary `{0, 1}` (79.17% Ham / 20.83% Spam) |
-| `Dalwai_DryBeanClusters.csv` | 13,612 lines (`sample_id,Class_id`, IDs `1..13611`, clusters `0..6`) |
+| `Spam_Predictions.txt` | 6,447 lines, no header, binary `{0, 1}` (79.17% Ham / 20.83% Spam) |
+| `DryBean_Clusters.csv` | 13,612 lines (`sample_id,Class_id`, IDs `1..13611`, clusters `0..6`) |
 | `report.pdf` / `docs/report.pdf` | Academic report, $\le 6$ pages |
 | `outputs/tables/` & `outputs/figures/` | All CV metrics, threshold tables, error analysis, PCA, and cluster plots |

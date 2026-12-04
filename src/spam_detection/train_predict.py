@@ -149,8 +149,8 @@ def main():
     logger.info("Writing prediction files...")
 
     file_map_numeric = [
-        "outputs/Dalwai_Spam.txt",
-        "Dalwai_Spam.txt"
+        "outputs/Spam_Predictions.txt",
+        "Spam_Predictions.txt"
     ]
     for path in file_map_numeric:
         os.makedirs(os.path.dirname(path) if os.path.dirname(path) else ".", exist_ok=True)

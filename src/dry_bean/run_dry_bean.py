@@ -104,8 +104,8 @@ def main():
     # 8. Final Output Prediction Generation
     print("\nWriting cluster assignments...")
     output_files = [
-        "outputs/Dalwai_DryBeanClusters.csv",
-        "Dalwai_DryBeanClusters.csv"
+        "outputs/DryBean_Clusters.csv",
+        "DryBean_Clusters.csv"
     ]
     generate_and_validate_output_csv(sample_ids, winning_labels, output_files)
 

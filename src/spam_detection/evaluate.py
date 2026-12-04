@@ -108,17 +108,17 @@ def evaluate_models_cv(
         records.append({
             "Model": name,
             "Accuracy_Mean": np.mean(fold_acc),
-            "Accuracy_Std": np.std(fold_acc),
+            "Accuracy_Std": np.std(fold_acc, ddof=1),
             "Macro_F1_Mean": np.mean(fold_macro_f1),
-            "Macro_F1_Std": np.std(fold_macro_f1),
+            "Macro_F1_Std": np.std(fold_macro_f1, ddof=1),
             "Spam_Precision_Mean": np.mean(fold_spam_prec),
-            "Spam_Precision_Std": np.std(fold_spam_prec),
+            "Spam_Precision_Std": np.std(fold_spam_prec, ddof=1),
             "Spam_Recall_Mean": np.mean(fold_spam_rec),
-            "Spam_Recall_Std": np.std(fold_spam_rec),
+            "Spam_Recall_Std": np.std(fold_spam_rec, ddof=1),
             "Spam_F1_Mean": np.mean(fold_spam_f1),
-            "Spam_F1_Std": np.std(fold_spam_f1),
+            "Spam_F1_Std": np.std(fold_spam_f1, ddof=1),
             "Ham_FPR_Mean": np.mean(fold_ham_fpr),
-            "Ham_FPR_Std": np.std(fold_ham_fpr),
+            "Ham_FPR_Std": np.std(fold_ham_fpr, ddof=1),
         })
 
     comparison_df = pd.DataFrame(records)
