@@ -248,7 +248,7 @@ FN 5 (\#332) & Spam & 0.2154 & Legal/billing disclaimer style (\texttt{"0A\$NETW
 \end{table*}
 
 \subsection{Final Test Predictions}
-We refit the Calibrated Linear SVM ($C=2.0$) on all 4,193 clean training emails and predicted labels for the 6,447 test messages in \texttt{spam\_test.csv} at $\tau=0.50$. The output (\texttt{Spam\_Predictions.txt}, 6,447 lines, no header) predicts \textbf{5,104 Ham (79.17\%)} and \textbf{1,343 Spam (20.83\%)}, matching the clean training prior (78.46\% Ham / 21.54\% Spam) within 0.71\%.
+We refit the Calibrated Linear SVM ($C=2.0$) on all 4,193 clean training emails and predicted labels for the 6,447 test messages in \texttt{spam\_test.csv} at $\tau=0.50$. The output (\texttt{Dalwai\_Spam.txt}, 6,447 lines, no header) predicts \textbf{5,104 Ham (79.17\%)} and \textbf{1,343 Spam (20.83\%)}, matching the clean training prior (78.46\% Ham / 21.54\% Spam) within 0.71\%.
 
 \section{Project 2: Dry Bean Morphological Clustering}
 
@@ -377,7 +377,7 @@ C6 & 1,770 & 13.00\% & 53,695 $\pm$ 7,229 & 373.64 $\pm$ 28.91 & 2.039 $\pm$ 0.1
 \label{tab:cluster_profiles}
 \end{table*}
 
-We select Config~2 (K-Means on 4D PCA) for the final submission because it leads all internal metrics, removes collinear redundancy, converges deterministically across seeds, and recovers clean, interpretable seed groups. Assignments are saved in \texttt{DryBean\_Clusters.csv} (13,612 lines: header \texttt{sample\_id,Class\_id} and rows 1 to 13,611 with cluster IDs $0$--$6$).
+We select Config~2 (K-Means on 4D PCA) for the final submission because it leads all internal metrics, removes collinear redundancy, converges deterministically across seeds, and recovers clean, interpretable seed groups. Assignments are saved in \texttt{Dalwai\_DryBeanClusters.csv} (13,612 lines: header \texttt{sample\_id,Class\_id} and rows 1 to 13,611 with cluster IDs $0$--$6$).
 
 \section{Conclusion}
 Both projects show how data hygiene and representation choices drive downstream performance. For spam detection, deduplicating 103 repeated messages prevented fold leakage, and Platt-calibrated Linear SVM ($C=2.0$) reached 0.9401 Spam F1 while allowing a post-hoc threshold shift to $\tau=0.70$ that halved Ham FPR to 0.0094. For dry bean clustering, isolating the target label, standardizing scales, and projecting onto 4D PCA (95.02\% variance) removed size collinearity and enabled K-Means to recover seven stable, physically distinct seed clusters ($\text{mean ARI}=0.9978$).

@@ -109,7 +109,7 @@ Three main failure patterns emerge from inspecting five False Positives ($P(\tex
 | FN 5 (#332) | Spam | 0.2154 | Legal/billing disclaimer style (`"0A$NETWORKS allow companies to bill for SMS..."`) lacking promotional words. | Add disclaimer-token density and uppercase-ratio features. |
 
 ### 2.6 Final Test Predictions
-We refit the Calibrated Linear SVM ($C=2.0$) on all 4,193 clean training emails and predicted labels for the 6,447 test messages in `spam_test.csv` at $\tau=0.50$. The output (`Spam_Predictions.txt`, 6,447 lines, no header) predicts **5,104 Ham (79.17%)** and **1,343 Spam (20.83%)**, matching the clean training prior (78.46% Ham / 21.54% Spam) within 0.71%.
+We refit the Calibrated Linear SVM ($C=2.0$) on all 4,193 clean training emails and predicted labels for the 6,447 test messages in `spam_test.csv` at $\tau=0.50$. The output (`Dalwai_Spam.txt`, 6,447 lines, no header) predicts **5,104 Ham (79.17%)** and **1,343 Spam (20.83%)**, matching the clean training prior (78.46% Ham / 21.54% Spam) within 0.71%.
 
 ---
 
@@ -162,7 +162,7 @@ Config 2 (K-Means on 4D PCA) achieves the best Silhouette (0.3277), Calinski–H
 | C5 | 3,042 | 22.35% | 44,602 ± 5,387 | 299.11 ± 19.40 | 1.576 ± 0.088 | 0.796 ± 0.022 | Medium Compact Oval |
 | C6 | 1,770 | 13.00% | 53,695 ± 7,229 | 373.64 ± 28.91 | 2.039 ± 0.122 | 0.699 ± 0.021 | Long Cylindrical Kidney |
 
-We select Config 2 (K-Means on 4D PCA) for the final submission (`DryBean_Clusters.csv`, 13,612 lines: `sample_id,Class_id`, rows 1 to 13,611, cluster IDs 0–6).
+We select Config 2 (K-Means on 4D PCA) for the final submission (`Dalwai_DryBeanClusters.csv`, 13,612 lines: `sample_id,Class_id`, rows 1 to 13,611, cluster IDs 0–6).
 
 ---
 
