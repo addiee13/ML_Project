@@ -1,13 +1,4 @@
-"""
-Data loading and preprocessing module for Spam Email Detection.
-
-Handles:
-1. Loading spam_train1.csv and combining fragmented text across columns (v2, Unnamed: 2, 3, 4).
-2. Loading spam_train2.csv and extracting clean text and numeric labels (label_num).
-3. Merging datasets and removing cross-dataset and within-dataset duplicates.
-4. Logging preprocessing statistics (counts, class proportions, duplicate count).
-5. Loading test dataset spam_test.csv.
-"""
+"""Data loading, deduplication, and preprocessing for Spam Email Detection."""
 
 import os
 import logging

@@ -1,25 +1,4 @@
-"""
-Master execution script for Dry Bean Clustering (Project 2).
-
-This script coordinates the complete end-to-end unsupervised learning pipeline:
-1. Data loading, validation, and missing value/duplicate inspection.
-2. Feature scaling with StandardScaler (strictly excluding 'Class').
-3. Full 16-feature PCA, scree analysis, and optimal component selection (n=4, 95.02% variance).
-4. 4 Clustering configurations (k=7):
-   - Config 1: K-Means (Standardized 16D)
-   - Config 2: K-Means (PCA 4D) [Selected Final Model]
-   - Config 3: GMM (Standardized 16D)
-   - Config 4: GMM (PCA 4D)
-5. Comprehensive evaluation (Silhouette, Calinski-Harabasz, Davies-Bouldin, cluster distributions).
-6. Cluster profiling (Mean, Std, Median) and morphological interpretation.
-7. Publication figure generation (300 DPI).
-8. Final output submission generation:
-   - outputs/LastName_DryBeanClusters.csv
-   - outputs/Dalwai_DryBeanClusters.csv
-   - LastName_DryBeanClusters.csv (root)
-   - Dalwai_DryBeanClusters.csv (root)
-9. Automated output validation (13,612 lines, exact columns, zero missing values).
-"""
+"""Pipeline runner for Project 2: Dry Bean Clustering (preprocessing, PCA, clustering, evaluation, and figures)."""
 
 import os
 import shutil
@@ -69,23 +48,21 @@ def generate_and_validate_output_csv(sample_ids, labels, output_paths):
         print(f"[Validation] Verified {path}: exactly {line_count} lines (1 header + 13,611 samples).")
 
 def main():
-    print("=" * 78)
-    print(" DRY BEAN CLUSTERING PIPELINE (PROJECT 2) — END-TO-END REPRODUCIBLE RUN ")
-    print("=" * 78)
-    
+    print("Starting Project 2: Dry Bean Clustering pipeline...")
+
     set_seed(42)
-    
+
     # 1. Load Data
-    print("\n--- STEP 1: DATA INGESTION & QUALITY INSPECTION ---")
+    print("\nLoading and inspecting dataset...")
     data_path = "datasets/Dry Bean Clustering/Dry_Bean_Dataset.xlsx"
     df, X_raw, sample_ids = load_dry_bean_data(data_path)
     
     # 2. Standardize Features
-    print("\n--- STEP 2: FEATURE STANDARDIZATION ---")
+    print("\nStandardizing features...")
     X_scaled, scaler = standardize_features(X_raw)
     
     # 3. PCA Analysis
-    print("\n--- STEP 3: PCA ANALYSIS & DIMENSIONALITY REDUCTION ---")
+    print("\nRunning PCA analysis...")
     pca_full, variance_df, loadings_df = run_full_pca(X_scaled, FEATURE_COLUMNS, random_state=42)
     save_pca_variance_table(variance_df)
     
@@ -97,18 +74,18 @@ def main():
     X_pca_2d, pca_2d = get_2d_pca_projection(X_scaled, random_state=42)
     
     # 4. Clustering (4 Configurations)
-    print("\n--- STEP 4: EXPERIMENTAL CLUSTERING CONFIGURATIONS (k=7) ---")
+    print("\nRunning clustering configurations (k=7)...")
     clustering_results = run_four_configurations(X_scaled, X_pca, k=7, random_state=42)
     
     # 5. Evaluation
-    print("\n--- STEP 5: INTERNAL CLUSTER VALIDATION ---")
+    print("\nEvaluating clustering configurations...")
     comp_df, comp_json = evaluate_all_configurations(clustering_results, X_scaled)
     print("\nConfiguration Performance Comparison:")
     disp_cols = ['Configuration', 'Feature_Space', 'Silhouette_Score', 'Calinski_Harabasz_Index', 'Davies_Bouldin_Index']
     print(comp_df[disp_cols].to_string(index=False))
     
     # 6. Cluster Profiling for Winning Model
-    print("\n--- STEP 6: WINNING MODEL SELECTION & BOTANICAL PROFILING ---")
+    print("\nProfiling selected clustering model...")
     winning_config = "Config 2: K-Means (PCA 4D)"
     winning_labels = clustering_results[winning_config]["labels"]
     print(f"[Selection] Final selected configuration: '{winning_config}'")
@@ -121,22 +98,18 @@ def main():
     print(wide_summary[summary_cols].to_string())
     
     # 7. Visualizations
-    print("\n--- STEP 7: PUBLICATION FIGURE GENERATION ---")
+    print("\nGenerating figures...")
     generate_all_visualizations(variance_df, X_pca_2d, clustering_results)
     
     # 8. Final Output Prediction Generation
-    print("\n--- STEP 8: FINAL SUBMISSION OUTPUT GENERATION ---")
+    print("\nWriting cluster assignments...")
     output_files = [
-        "outputs/LastName_DryBeanClusters.csv",
         "outputs/Dalwai_DryBeanClusters.csv",
-        "LastName_DryBeanClusters.csv",
         "Dalwai_DryBeanClusters.csv"
     ]
     generate_and_validate_output_csv(sample_ids, winning_labels, output_files)
-    
-    print("\n" + "=" * 78)
-    print(" DRY BEAN CLUSTERING PIPELINE COMPLETED SUCCESSFULLY!")
-    print("=" * 78)
+
+    print("\nProject 2: Dry Bean Clustering pipeline completed.")
 
 if __name__ == "__main__":
     main()

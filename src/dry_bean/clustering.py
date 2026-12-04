@@ -1,14 +1,4 @@
-"""
-Clustering module for Dry Bean Data.
-
-This module implements the 4 experimental configurations (k = 7):
-- Config 1: K-Means on Standardized Features
-- Config 2: K-Means on PCA-transformed Features (optimal n=4 components, 95.02% variance)
-- Config 3: Method 2 (Gaussian Mixture Model) on Standardized Features
-- Config 4: Method 2 (Gaussian Mixture Model) on PCA-transformed Features
-
-All random seeds are fixed (random_state=42) for exact reproducibility.
-"""
+"""K-Means and Gaussian Mixture Model clustering configurations (k=7) for Dry Bean Clustering."""
 
 import numpy as np
 from sklearn.cluster import KMeans, AgglomerativeClustering

@@ -1,19 +1,4 @@
-"""
-Visualization module for Dry Bean Clustering and PCA.
-
-This module generates publication-quality figures (300 DPI):
-1. outputs/figures/drybean_pca_variance.png:
-   Scree plot with individual and cumulative explained variance,
-   Kaiser-Guttman criterion, and 90%/95% threshold lines.
-2. outputs/figures/drybean_kmeans_clusters.png:
-   2D PCA projection colored by K-Means cluster assignments,
-   with centroids, morphology labels, and sample counts.
-3. outputs/figures/drybean_method2_clusters.png:
-   2D PCA projection colored by Method 2 (GMM) cluster assignments.
-
-Clearly documents the distinction between PCA for 2D visualization (81.90% var)
-vs PCA for dimensionality reduction before clustering (4D, 95.02% var).
-"""
+"""PCA scree plot and 2D cluster projection figures for Dry Bean Clustering."""
 
 import os
 import numpy as np

@@ -1,0 +1,397 @@
+\documentclass[9.5pt,twocolumn,letterpaper]{article}
+
+\usepackage[
+  top=0.62in,
+  bottom=0.62in,
+  left=0.62in,
+  right=0.62in,
+  columnsep=0.22in
+]{geometry}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+
+\usepackage{amsmath,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{float}
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+
+\usepackage{xcolor}
+\definecolor{navyblue}{RGB}{20,45,85}
+\definecolor{tealgreen}{RGB}{13,115,105}
+\definecolor{charcoal}{RGB}{40,45,55}
+\usepackage[
+  colorlinks=true,
+  linkcolor=navyblue,
+  citecolor=tealgreen,
+  urlcolor=navyblue
+]{hyperref}
+
+\usepackage[compact]{titlesec}
+\titleformat{\section}{\large\bfseries\color{navyblue}}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{navyblue}}{\thesubsection.}{0.35em}{}
+\titlespacing{\section}{0pt}{4.5pt plus 1pt minus 1pt}{2pt plus 0.5pt minus 0.5pt}
+\titlespacing{\subsection}{0pt}{3.5pt plus 1pt minus 1pt}{1.5pt plus 0.5pt minus 0.5pt}
+
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=1.0em, labelsep=0.3em}
+
+\graphicspath{{../outputs/figures/}{outputs/figures/}}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bZ}{\mathbf{Z}}
+\newcommand{\bSigma}{\mathbf{\Sigma}}
+\newcommand{\bLambda}{\mathbf{\Lambda}}
+\newcommand{\bV}{\mathbf{V}}
+
+\title{\vspace{-0.3in}\textbf{\Large Supervised Spam Filtering and Unsupervised Dry Bean Clustering}\vspace{-0.08in}}
+\author{\textbf{Adam Dalwai} \quad \textbf{Mahean Araf Seam} \quad \textbf{Ayushman Baliarsingh} \\ Department of Computer Science}
+\date{\vspace{-0.15in}\small November 2026\vspace{-0.1in}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent This report covers two machine learning projects: supervised spam classification and unsupervised clustering of dry bean measurements. In Project~1, we combine two heterogeneous text corpora and remove 103 duplicate messages, leaving 4,193 unique examples for stratified 5-fold cross-validation. With TF-IDF features fit strictly inside each training fold, we compare nine classifiers. A Calibrated Linear SVM ($C=2.0$, Platt sigmoid scaling) achieves $0.9740 \pm 0.0053$ Accuracy, $0.9617 \pm 0.0079$ Macro-F1, and $0.9401 \pm 0.0123$ Spam F1. Paired $t$-tests against SGD ($p=0.579$) and LinearSVC ($p=0.205$) show comparable F1 scores, but probability calibration lets us tune the decision threshold for asymmetric error costs. Moving the threshold from $\tau=0.50$ to $\tau=0.70$ cuts the Ham False Positive Rate by 49.2\% (from 0.0185 to 0.0094, or 31 false positives out of 3,290 legitimate messages) while keeping Spam F1 at 0.9133. We also inspect five false positives and five false negatives to identify recurring failure modes, and generate predictions for 6,447 test emails (79.17\% Ham, 20.83\% Spam). In Project~2, we cluster 13,611 dry bean samples across 16 geometric features while keeping the \texttt{Class} column completely isolated. Standardizing the features and applying PCA shows that four components capture 95.02\% of total variance, compared with 89.90\% from the three components above the Kaiser threshold ($\lambda > 1.0$). Comparing K-Means and Gaussian Mixture Models ($k=7$) on both 16D standardized features and 4D PCA space, K-Means on 4D PCA achieves the strongest internal validation scores (Silhouette 0.3277, Calinski--Harabasz 9,134.22, Davies--Bouldin 1.0328) and high stability across 10 random seeds (mean pairwise ARI 0.9978). The resulting seven clusters correspond to distinct seed size and shape profiles.
+\end{abstract}
+
+\section{Introduction}
+The two tasks in this report highlight different practical constraints in applied machine learning. Spam detection is a supervised problem with class imbalance, domain shift between short SMS texts and longer desktop emails, and asymmetric error costs where blocking a legitimate message is much worse than letting spam through. Dry bean clustering is an unsupervised problem where strong collinearity among physical measurements distorts Euclidean distances, requiring careful scaling, dimensionality reduction, and internal validation without touching ground-truth labels. Both pipelines are written in Python (v3.13.2) using \texttt{scikit-learn} (v1.9.0), \texttt{numpy} (v2.4.6), \texttt{pandas} (v3.0.3), and \texttt{scipy} (v1.17.1), with all stochastic steps pinned to $\text{seed}=42$.
+
+\section{Project 1: Spam Email Detection}
+
+\subsection{Data Preparation and Deduplication}
+The training data comes from two separate sources:
+\begin{itemize}
+  \item \textbf{Training Dataset 1 (\texttt{spam\_train1.csv}):} 2,228 mobile SMS messages (1,927 Ham, 301 Spam; 13.51\% spam). Unescaped commas inside message bodies fragmented rows across columns \texttt{v2} and \texttt{Unnamed: 2--4}; we rejoined these fragments before mapping labels (\texttt{ham} $\to 0$, \texttt{spam} $\to 1$).
+  \item \textbf{Training Dataset 2 (\texttt{spam\_train2.csv}):} 2,068 desktop emails (1,440 Ham, 628 Spam; 30.37\% spam) with integer labels.
+  \item \textbf{Test Dataset (\texttt{spam\_test.csv}):} 6,447 unlabeled messages reserved strictly for final inference.
+\end{itemize}
+
+Concatenating the two training files yields 4,296 rows. Exact string hashing found \textbf{103 duplicate messages} (64 in Dataset~1, 39 in Dataset~2, 0 cross-corpus overlaps, and 0 label conflicts). Removing duplicates before splitting is essential: if identical messages landed in both training and validation folds, cross-validation would reward memorization. After deduplication, the clean training set contains \textbf{4,193 unique messages}: 3,290 Ham (78.46\%) and 903 Spam (21.54\%), an imbalance ratio of 3.64:1. Notably, the two sources differ in length and prevalence: clean Dataset~1 texts (2,164 rows) average 15.2 words with 13.22\% spam, whereas clean Dataset~2 emails (2,029 rows) average 184.6 words with 30.41\% spam.
+
+\subsection{Feature Extraction, Validation, and Models}
+We represent text using TF-IDF with unigrams and bigrams ($n \in \{1, 2\}$), $\text{min\_df}=2$, Unicode accent stripping, and sublinear term frequency scaling:
+\begin{equation}
+\text{TF-IDF}(t, d) = \left(1 + \log(\text{tf}(t, d))\right) \cdot \log\left(\frac{1 + N}{1 + \text{df}(t)}\right)
+\end{equation}
+Sublinear scaling prevents repeated words in long desktop emails from dominating short SMS messages, yielding roughly 14,800 sparse features.
+
+All nine models are evaluated on the exact same Stratified 5-Fold Cross-Validation splits ($\text{seed}=42$). Inside every fold, the TF-IDF vectorizer is fit solely on the training split and applied via \texttt{transform} to the validation split, preventing vocabulary or IDF leakage. Table~\ref{tab:model_specs} summarizes the model configurations.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{l X}
+\toprule
+\textbf{Model} & \textbf{Key Hyperparameters} \\
+\midrule
+MultinomialNB (Baseline) & $\alpha=1.0$, uniform prior \\
+ComplementNB & $\alpha=1.0$, \texttt{norm=False} \\
+Logistic Regression ($C=1.0$) & L2 penalty, \texttt{lbfgs}, \texttt{max\_iter=1000} \\
+Logistic Regression ($C=10.0$) & Weak L2 regularization, \texttt{lbfgs} \\
+Logistic Regression (Balanced) & $C=5.0$, \texttt{class\_weight='balanced'}, \texttt{lbfgs} \\
+Linear SVM (\texttt{LinearSVC}) & $C=1.0$, squared hinge loss, L2 penalty \\
+\textbf{Calibrated Linear SVM} & \texttt{LinearSVC} ($C=2.0$) + 5-fold Platt sigmoid scaling \\
+Random Forest ($n=100$) & 100 trees, Gini impurity, \texttt{max\_features='sqrt'} \\
+SGD Classifier (Mod. Huber) & Modified Huber loss, $\alpha=10^{-4}$, ElasticNet ($\rho=0.15$) \\
+\bottomrule
+\end{tabularx}
+\caption{Hyperparameter settings for the nine evaluated classifiers.}
+\label{tab:model_specs}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c c c c@{}}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Spam Precision} & \textbf{Spam Recall} & \textbf{Spam F1} & \textbf{Ham FPR} \\
+\midrule
+\textbf{Calibrated Linear SVM ($C=2.0$)} & \textbf{0.9740$\pm$0.0053} & \textbf{0.9617$\pm$0.0079} & 0.9336$\pm$0.0155 & \textbf{0.9469$\pm$0.0186} & \textbf{0.9401$\pm$0.0123} & 0.0185$\pm$0.0046 \\
+SGD Classifier (Modified Huber) & 0.9738$\pm$0.0066 & 0.9603$\pm$0.0103 & 0.9650$\pm$0.0115 & 0.9115$\pm$0.0303 & 0.9372$\pm$0.0164 & 0.0091$\pm$0.0032 \\
+Logistic Regression (Balanced, $C=5.0$) & 0.9714$\pm$0.0064 & 0.9575$\pm$0.0096 & 0.9375$\pm$0.0132 & 0.9292$\pm$0.0235 & 0.9332$\pm$0.0152 & 0.0170$\pm$0.0038 \\
+Linear SVM (LinearSVC, $C=1.0$) & 0.9714$\pm$0.0066 & 0.9565$\pm$0.0104 & 0.9644$\pm$0.0088 & 0.9004$\pm$0.0293 & 0.9311$\pm$0.0167 & 0.0091$\pm$0.0024 \\
+Logistic Regression ($C=10.0$) & 0.9638$\pm$0.0065 & 0.9440$\pm$0.0106 & 0.9664$\pm$0.0030 & 0.8616$\pm$0.0301 & 0.9108$\pm$0.0172 & 0.0082$\pm$0.0007 \\
+Random Forest ($n=100$) & 0.9344$\pm$0.0093 & 0.8919$\pm$0.0170 & 0.9714$\pm$0.0090 & 0.7165$\pm$0.0421 & 0.8241$\pm$0.0286 & 0.0058$\pm$0.0018 \\
+ComplementNB & 0.9318$\pm$0.0096 & 0.8885$\pm$0.0180 & 0.9506$\pm$0.0121 & 0.7209$\pm$0.0468 & 0.8191$\pm$0.0303 & 0.0103$\pm$0.0026 \\
+Logistic Regression ($C=1.0$) & 0.9222$\pm$0.0087 & 0.8672$\pm$0.0175 & 0.9836$\pm$0.0111 & 0.6500$\pm$0.0435 & 0.7818$\pm$0.0300 & 0.0030$\pm$0.0021 \\
+MultinomialNB (Baseline) & 0.8781$\pm$0.0113 & 0.7657$\pm$0.0288 & \textbf{1.0000$\pm$0.0000} & 0.4341$\pm$0.0527 & 0.6035$\pm$0.0515 & \textbf{0.0000$\pm$0.0000} \\
+\bottomrule
+\end{tabular*}
+\caption{Stratified 5-fold cross-validation results across nine spam classifiers (mean $\pm$ std).}
+\label{tab:spam_benchmark}
+\end{table*}
+
+\subsection{Cross-Validation Results and Model Selection}
+As shown in Table~\ref{tab:spam_benchmark}, the MultinomialNB baseline achieves 1.0000 Spam Precision and 0.0000 Ham FPR, but misses over half of all spam (Recall $0.4341 \pm 0.0527$, Spam F1 $0.6035 \pm 0.0515$) because the 3.64:1 Ham prior pulls uncalibrated posteriors below the boundary. Linear margin classifiers and regularized logistic regression perform substantially better on sparse TF-IDF vectors than Random Forest ($0.8241$ Spam F1), which struggles with high-dimensional sparse splits.
+
+Calibrated Linear SVM ($C=2.0$) reaches the highest Accuracy ($0.9740 \pm 0.0053$), Macro-F1 ($0.9617 \pm 0.0079$), and Spam F1 ($0.9401 \pm 0.0123$). SGD with Modified Huber loss ($0.9372$ Spam F1, $0.0091$ Ham FPR) and uncalibrated LinearSVC ($0.9311$ Spam F1, $0.0091$ Ham FPR) are close behind; paired two-tailed $t$-tests across the five folds show that the Spam F1 differences between Calibrated Linear SVM and SGD ($t=0.603, p=0.579$) or LinearSVC ($t=1.513, p=0.205$) are not statistically significant.
+
+\textbf{Why Calibrated Linear SVM:} We select Calibrated Linear SVM ($C=2.0$) because \texttt{CalibratedClassifierCV} fits Platt sigmoid parameters $(A, B)$ on internal 5-fold cross-validation margins:
+\begin{equation}
+P(y=1 \mid \bx) = \frac{1}{1 + \exp\left(A \cdot f(\bx) + B\right)}
+\end{equation}
+Uncalibrated LinearSVC outputs raw margins $f(\bx) \in (-\infty, \infty)$ rather than probabilities. Having calibrated probabilities lets us adjust the operating threshold $\tau$ after training to match deployment risk tolerances without retraining the model.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\columnwidth]{spam_confusion_matrix.png}
+\caption{Out-of-fold confusion matrix for Calibrated Linear SVM ($C=2.0$) at $\tau=0.50$ (TN=3,229, FP=61, FN=48, TP=855).}
+\label{fig:confusion_matrix}
+\end{figure}
+
+\subsection{Operational Thresholds and Cost Tradeoffs}
+In practice, blocking a legitimate email (FP) is far more disruptive than letting a spam message reach the inbox (FN). Modeling total cost as $\text{Cost}(\tau) = c_{FP} \cdot \text{FP}(\tau) + c_{FN} \cdot \text{FN}(\tau)$ with a 20:1 penalty ratio ($c_{FP}=20, c_{FN}=1$), Table~\ref{tab:threshold_tradeoffs} tracks out-of-fold performance across $\tau \in [0.10, 0.90]$.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{c c c c c c r r r}
+\toprule
+\textbf{$\tau$} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Recall} & \textbf{Spam F1} & \textbf{Ham FPR} & \textbf{FP} & \textbf{FN} & \textbf{Cost} \\
+\midrule
+0.10 & 0.8595 & 0.6059 & \textbf{0.9945} & 0.7530 & 0.1775 & 584 & \textbf{5} & 11,685 \\
+0.20 & 0.9294 & 0.7579 & 0.9878 & 0.8577 & 0.0866 & 285 & 11 & 5,711 \\
+0.30 & 0.9556 & 0.8431 & 0.9756 & 0.9045 & 0.0498 & 164 & 22 & 3,302 \\
+0.40 & 0.9680 & 0.8984 & 0.9601 & 0.9283 & 0.0298 & 98 & 36 & 1,996 \\
+\textbf{0.50} & \textbf{0.9740} & 0.9334 & 0.9468 & \textbf{0.9401} & 0.0185 & 61 & 48 & 1,268 \\
+0.60 & 0.9721 & 0.9517 & 0.9169 & 0.9340 & 0.0128 & 42 & 75 & 915 \\
+\textbf{0.70} & 0.9645 & \textbf{0.9620} & 0.8693 & 0.9133 & \textbf{0.0094} & \textbf{31} & 118 & 738 \\
+0.80 & 0.9392 & 0.9751 & 0.7364 & 0.8391 & 0.0052 & 17 & 238 & \textbf{578} \\
+0.90 & 0.9046 & 0.9809 & 0.5681 & 0.7195 & 0.0030 & 10 & 390 & 590 \\
+\bottomrule
+\end{tabularx}
+\caption{Out-of-fold threshold tradeoff for Calibrated Linear SVM ($c_{FP}=20, c_{FN}=1$).}
+\label{tab:threshold_tradeoffs}
+\end{table}
+
+Unconstrained cost minimization bottoms out at $\tau=0.80$ ($\text{Cost}=578$), but Spam Recall drops to 73.64\% (238 missed spam emails). A more practical rule minimizes Ham FPR subject to keeping Spam Recall $\ge 0.85$. Under that constraint, $\tau=0.70$ cuts Ham FPR nearly in half from 0.0185 to \textbf{0.0094} (31 false positives out of 3,290 ham emails) while retaining 86.93\% Recall and 0.9133 Spam F1. Figure~\ref{fig:confusion_matrix} shows the default $\tau=0.50$ operating point (TN=3,229, FP=61, FN=48, TP=855), and Figure~\ref{fig:spam_diagnostics} shows the full ROC (AUC 0.9904), PR (AUC 0.9772), and threshold curves.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.48\columnwidth}
+  \centering
+  \includegraphics[width=\textwidth]{spam_roc_pr_curve.png}
+  \caption{ROC \& PR Curves}
+  \label{subfig:roc_pr}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\columnwidth}
+  \centering
+  \includegraphics[width=\textwidth]{spam_threshold_tradeoff.png}
+  \caption{Metrics vs. $\tau$}
+  \label{subfig:threshold}
+\end{subfigure}
+\caption{Calibrated Linear SVM discrimination: (a) ROC-AUC 0.9904, PR-AUC 0.9772; (b) Precision, Recall, F1, and Ham FPR across $\tau$.}
+\label{fig:spam_diagnostics}
+\end{figure}
+
+\subsection{Qualitative Error Analysis}
+Table~\ref{tab:error_forensics} examines five False Positives ($P(\text{Spam}) \ge 0.50$) and five False Negatives ($P(\text{Spam}) < 0.50$) from out-of-fold validation predictions. Three main failure patterns emerge:
+\begin{enumerate}
+  \item \textbf{Lexical Overlap in Legitimate Messages (FPs \#179, \#373, \#4106):} Referral invites (\texttt{"free sms"}), personal messages with explicit words (\texttt{"sex cuddling"}), and a forwarded FDA recall listing drug names (\texttt{"tablets"}, \texttt{"alka-seltzer"}) share high-weight tokens with commercial spam. Bag-of-words TF-IDF lacks context to separate personal or forwarded alerts from bulk campaigns.
+  \item \textbf{Short-Text Variance (FPs \#25, \#534):} Very short SMS texts (\texttt{"Just normal only here :)"}) and non-standard punctuation (\texttt{"No message..no responce.."}) have few active features, making predictions sensitive to the intercept and rare-token weights.
+  \item \textbf{Camouflage and Evasion (FNs \#193, \#85, \#404, \#468, \#332):} Spammers bypass word-level filters by mimicking angry carrier complaints with encoding artifacts (\texttt{"å£250"}), using phonetic slang (\texttt{"filthyguys"}, \texttt{"slo n hard"}), disguising pump-and-dump pitches as equity research (\texttt{"Nasdaq Symbol CDGT"}), or opening with polite greetings (\texttt{"Hi this is Amy..."}).
+\end{enumerate}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{l c c X X}
+\toprule
+\textbf{Case (ID)} & \textbf{Truth} & $\bm{P(\text{Spam})}$ & \textbf{Observed Pattern \& Root Cause} & \textbf{Proposed Remedy (Classical NLP)} \\
+\midrule
+\multicolumn{5}{l}{\textit{\textbf{False Positives (Ham $\to$ Spam at $\tau=0.50$; 61 total out-of-fold)}}} \\
+FP 1 (\#179) & Ham & 0.7771 & Opt-in referral SMS (\texttt{"free sms"}, \texttt{"fullonsms.com"}); promotional tokens trigger high spam weight. & Downweight domain hostnames and separate URL path tokens via regex features. \\
+FP 2 (\#373) & Ham & 0.7613 & Intimate personal SMS (\texttt{"sex cuddling.. Only two more sleeps"}); explicit unigram co-occurs with adult spam. & Windowed co-occurrence features pairing explicit words with first-person pronouns (\texttt{"I"}, \texttt{"we"}). \\
+FP 3 (\#4106) & Ham & 0.8388 & Forwarded FDA recall memo listing cold medications (\texttt{"tablets"}, \texttt{"alka-seltzer"}), matching pharmacy spam. & Detect forwarded headers (\texttt{"original message"}, \texttt{"fwd:"}) and downweight quoted sections. \\
+FP 4 (\#25) & Ham & 0.7691 & Ultra-short SMS (\texttt{"Just normal only here :)"}); sparse vector amplifies noisy rare-token weights. & Apply length-based prior shrinkage for short texts ($<5$ words). \\
+FP 5 (\#534) & Ham & 0.6543 & Short query with ellipses and typo (\texttt{"No message..no responce..what happend?"}). & Normalize repeated punctuation (\texttt{".."} $\to$ \texttt{"."}) and add character $n$-grams. \\
+\midrule
+\multicolumn{5}{l}{\textit{\textbf{False Negatives (Spam $\to$ Ham at $\tau=0.50$; 48 total out-of-fold)}}} \\
+FN 1 (\#193) & Spam & 0.0451 & Carrier complaint mimicry (\texttt{"ASKED 3MOBILE IF 0870 CHATLINES... L8ER GOT MEGA BILL"}) with encoding artifacts (\texttt{"å£250"}). & Normalize encodings (\texttt{ftfy}) and add regex flags for premium-rate codes (\texttt{0870}) and currency. \\
+FN 2 (\#85) & Spam & 0.0755 & Phonetic chatline spam (\texttt{"4 filthyguys"}, \texttt{"slo n hard"}, \texttt{"Txt XXX"}) evading word vocabulary. & Add subword character $n$-grams ($n \in [3, 5]$) to catch obfuscated spellings. \\
+FN 3 (\#404) & Spam & 0.4229 & Pump-and-dump stock pitch (\texttt{"Bank of Granite issues Strong-Buy... Nasdaq Symbol CDGT"}) mimicking corporate email. & Add regex features for OTC tickers (\texttt{Symbol [A-Z]\{3,5\}}) and yield claims (\texttt{UP OVER [0-9]+\%}). \\
+FN 4 (\#468) & Spam & 0.1855 & Polite opener (\texttt{"Hi this is Amy, we will be sending you a free phone number..."}) masking adult party lure. & Track positional transitions from casual greetings to call-to-action phrases. \\
+FN 5 (\#332) & Spam & 0.2154 & Legal/billing disclaimer style (\texttt{"0A\$NETWORKS allow companies to bill for SMS..."}) lacking promotional words. & Add disclaimer-token density and uppercase-ratio features. \\
+\bottomrule
+\end{tabularx}
+\caption{Qualitative error analysis of five False Positives and five False Negatives at $\tau=0.50$.}
+\label{tab:error_forensics}
+\end{table*}
+
+\subsection{Final Test Predictions}
+We refit the Calibrated Linear SVM ($C=2.0$) on all 4,193 clean training emails and predicted labels for the 6,447 test messages in \texttt{spam\_test.csv} at $\tau=0.50$. The output (\texttt{Dalwai\_Spam.txt}, 6,447 lines, no header) predicts \textbf{5,104 Ham (79.17\%)} and \textbf{1,343 Spam (20.83\%)}, matching the clean training prior (78.46\% Ham / 21.54\% Spam) within 0.71\%.
+
+\section{Project 2: Dry Bean Morphological Clustering}
+
+\subsection{Data Preparation and Scaling}
+The Dry Bean dataset contains 13,611 samples described by 16 continuous features (12 size/dimension metrics and 4 shape factors). The \texttt{Class} column was excluded from all preprocessing, PCA, clustering, and evaluation steps.
+
+A data audit found zero missing values and 68 duplicate feature vectors; we retained all 13,611 rows with 1-based \texttt{sample\_id} indexing (1 to 13,611) to preserve the required output mapping. Several size features are strongly right-skewed—\texttt{Area} ($+2.953$), \texttt{ConvexArea} ($+2.941$), \texttt{MinorAxisLength} ($+2.238$), \texttt{EquivDiameter} ($+1.949$), and \texttt{Perimeter} ($+1.626$)—while \texttt{ShapeFactor4} ($-2.759$) and \texttt{Solidity} ($-2.550$) are left-skewed. Large \texttt{Area} values ($>170{,}000\,\text{px}^2$) reflect a genuinely large bean variety rather than sensor noise. Because raw scales span five orders of magnitude (\texttt{Area} in tens of thousands vs. \texttt{ShapeFactor2} near $10^{-3}$), we applied \texttt{StandardScaler} ($z = (x - \mu)/\sigma$) rather than log transforms so linear geometric ratios remain intact.
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[b]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{drybean_pca_variance.png}
+  \caption{PCA Scree \& Variance}
+  \label{subfig:pca_scree}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{drybean_kmeans_clusters.png}
+  \caption{K-Means ($k=7$) 2D Projection}
+  \label{subfig:kmeans_2d}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{drybean_method2_clusters.png}
+  \caption{GMM ($k=7$) 2D Projection}
+  \label{subfig:gmm_2d}
+\end{subfigure}
+\caption{Dry bean clustering diagnostics: (a) PCA scree plot and cumulative variance; (b) K-Means ($k=7$) clusters projected onto PC1--PC2; (c) GMM ($k=7$) clusters projected onto PC1--PC2.}
+\label{fig:drybean_banner}
+\end{figure*}
+
+\subsection{PCA Analysis and Component Selection}
+Physical size features in the bean dataset are heavily correlated (e.g., \texttt{Area}, \texttt{Perimeter}, and \texttt{EquivDiameter} have $r > 0.98$). Leaving all 16 standardized features in Euclidean distance calculations overweights overall seed size relative to shape. Running PCA on the standardized matrix $\bZ \in \R^{13611 \times 16}$ yields the eigenvalue spectrum in Table~\ref{tab:pca_variance} and Figure~\ref{fig:drybean_banner}(a).
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{l r r r X}
+\toprule
+\textbf{PC} & \textbf{Eigenval.} & \textbf{Var (\%)} & \textbf{Cum (\%)} & \textbf{Dominant Morphology} \\
+\midrule
+PC1 & 8.8753 & 55.47 & 55.47 & Overall scale (\texttt{Area}: $+0.33$) \\
+PC2 & 4.2293 & 26.43 & 81.90 & Elongation vs. roundness (\texttt{AspectR}: $+0.40$) \\
+PC3 & 1.2811 & 8.01 & 89.90 & Boundary smoothness (\texttt{Solidity}: $+0.46$) \\
+PC4 & 0.8183 & 5.11 & \textbf{95.02} & Bounding occupancy (\texttt{Extent}: $+0.72$) \\
+\midrule
+PC5 & 0.4383 & 2.74 & 97.76 & Secondary boundary variation \\
+PC6--16 & $<0.19$ & $<1.15$ & 100.00 & Residual collinear noise \\
+\bottomrule
+\end{tabularx}
+\caption{PCA eigenvalues and explained variance across 16 standardized features.}
+\label{tab:pca_variance}
+\end{table}
+
+\textbf{Kaiser Rule vs. 95\% Variance:} The Kaiser criterion ($\lambda_i > 1.0$) retains 3 components (89.90\% cumulative variance). Adopting a 95\% variance threshold retains 4 components (\textbf{95.02\%} cumulative variance), reducing dimensionality by 75\% (16D $\to$ 4D) while keeping PC4 ($\lambda_4=0.8183$, driven by \texttt{Extent}), which helps separate compact seeds from irregular shapes.
+
+\subsection{Clustering Comparison ($k=7$) and Stability}
+We benchmarked K-Means ($k\text{-means++}$, $n_{\text{init}}=10$) and Gaussian Mixture Models (full covariance, $n_{\text{init}}=10$) with $k=7$ on both 16D standardized features and 4D PCA features. Table~\ref{tab:clustering_benchmark} reports Silhouette, Calinski--Harabasz, and Davies--Bouldin scores in each algorithm's clustering space.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l l c c c c@{}}
+\toprule
+\textbf{Configuration} & \textbf{Algorithm} & \textbf{Feature Space} & \makecell[c]{\textbf{Silhouette}\\\textbf{($\uparrow$)}} & \makecell[c]{\textbf{Calinski--}\\\textbf{Harabasz ($\uparrow$)}} & \makecell[c]{\textbf{Davies--}\\\textbf{Bouldin ($\downarrow$)}} & \makecell[c]{\textbf{Cluster Sizes ($k=7$)}} \\
+\midrule
+Config 1 & K-Means & Standardized (16D) & 0.3094 & 7,848.44 & 1.0993 & 3111, 541, 3157, 520, 2480, 2033, 1769 \\
+\textbf{Config 2 (Selected)} & \textbf{K-Means} & \textbf{PCA (4D, 95.02\%)} & \textbf{0.3277} & \textbf{9,134.22} & \textbf{1.0328} & 519, 3262, 2476, 2021, 521, 3042, 1770 \\
+Config 3 & GMM & Standardized (16D) & 0.2898 & 6,426.16 & 1.6592 & 3191, 693, 2836, 520, 2514, 1984, 1873 \\
+Config 4 & GMM & PCA (4D, 95.02\%) & 0.3020 & 7,618.59 & 1.2245 & 1875, 2699, 522, 1591, 2547, 3546, 831 \\
+\bottomrule
+\end{tabular*}
+\caption{Internal validation across the four dry bean clustering configurations ($k=7$, $N=13,611$).}
+\label{tab:clustering_benchmark}
+\end{table*}
+
+Config~2 (K-Means on 4D PCA) achieves the best Silhouette (0.3277), Calinski--Harabasz (9,134.22), and Davies--Bouldin (1.0328) scores. Because distance metrics change across dimensionalities, we also evaluated Config~2's labels back in the original 16D standardized space: it scores 0.3076 Silhouette, 7,817.26 Calinski--Harabasz, and 1.1061 Davies--Bouldin—essentially matching 16D K-Means (0.3094 / 7,848.44 / 1.0993) while cutting feature dimensions by 75\%. By contrast, GMM suffers in 16D (DB 1.6592) due to fitting full $16 \times 16$ covariance matrices across near-collinear features, and still trails K-Means in 4D PCA space.
+
+To test initialization sensitivity, we ran Config~2 across 10 random seeds ($\{0, 1, 7, 13, 21, 42, 99, 123, 777, 2024\}$). All 45 pairs yielded a mean Adjusted Rand Index (ARI) of \textbf{0.9978} (range $[0.9939, 1.0000]$), showing that K-Means converges to virtually the same partition regardless of seed.
+
+\subsection{4D Clustering Space vs. 2D Visualization}
+It is important to separate PCA used for clustering from PCA used for plotting:
+\begin{itemize}
+  \item \textbf{4D Clustering Space:} K-Means runs in $\R^4$ (95.02\% variance), retaining boundary smoothness (PC3) and bounding-box occupancy (PC4).
+  \item \textbf{2D Visual Projection:} Figures~\ref{fig:drybean_banner}(b) and \ref{fig:drybean_banner}(c) project assignments onto PC1--PC2 (81.90\% variance). Regions that appear to overlap in 2D are separated along the orthogonal PC3 and PC4 axes.
+\end{itemize}
+
+\subsection{Cluster Profiles and Final Selection}
+Table~\ref{tab:cluster_profiles} summarizes the seven clusters from Config~2 in original physical units:
+\begin{itemize}
+  \item \textbf{C0 (519, 3.81\%):} Medium-large, elongated seeds with lower solidity ($0.973$) and high aspect ratio ($1.779$).
+  \item \textbf{C1 (3,262, 23.97\%):} Smallest seeds by area ($31{,}927\,\text{px}^2$), compact and elliptical.
+  \item \textbf{C2 (2,476, 18.19\%):} Large, broad oval seeds ($74{,}341\,\text{px}^2$, aspect ratio $1.651$).
+  \item \textbf{C3 (2,021, 14.85\%):} Small, nearly spherical seeds with the lowest aspect ratio ($1.235$) and highest compactness ($0.900$).
+  \item \textbf{C4 (521, 3.83\%):} Giant seeds ($173{,}557\,\text{px}^2$), more than double the area of any other group.
+  \item \textbf{C5 (3,042, 22.35\%):} Medium-sized compact oval seeds ($44{,}602\,\text{px}^2$).
+  \item \textbf{C6 (1,770, 13.00\%):} Long, narrow kidney-shaped seeds with the highest aspect ratio ($2.039$) and lowest compactness ($0.699$).
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c r r c c c c l@{}}
+\toprule
+\textbf{Cluster} & \textbf{Count} & \textbf{Share} & \textbf{Area ($\text{px}^2$)} & \textbf{Major Axis ($\text{px}$)} & \textbf{Aspect Ratio} & \textbf{Compactness} & \textbf{Morphological Profile} \\
+\midrule
+C0 & 519 & 3.81\% & 63,737 $\pm$ 14,259 & 380.65 $\pm$ 46.79 & 1.779 $\pm$ 0.168 & 0.745 $\pm$ 0.037 & Medium-Large Elongated \\
+C1 & 3,262 & 23.97\% & 31,927 $\pm$ 4,667 & 244.47 $\pm$ 18.23 & 1.475 $\pm$ 0.079 & 0.823 $\pm$ 0.022 & Small Compact Elliptical \\
+C2 & 2,476 & 18.19\% & 74,341 $\pm$ 9,213 & 395.73 $\pm$ 32.13 & 1.651 $\pm$ 0.135 & 0.778 $\pm$ 0.034 & Large Broad Oval \\
+C3 & 2,021 & 14.85\% & 39,389 $\pm$ 5,270 & 248.55 $\pm$ 18.85 & 1.235 $\pm$ 0.064 & 0.900 $\pm$ 0.024 & Small Spherical \\
+C4 & 521 & 3.83\% & 173,557 $\pm$ 23,289 & 593.25 $\pm$ 53.21 & 1.585 $\pm$ 0.119 & 0.793 $\pm$ 0.031 & Giant Macroscopic \\
+C5 & 3,042 & 22.35\% & 44,602 $\pm$ 5,387 & 299.11 $\pm$ 19.40 & 1.576 $\pm$ 0.088 & 0.796 $\pm$ 0.022 & Medium Compact Oval \\
+C6 & 1,770 & 13.00\% & 53,695 $\pm$ 7,229 & 373.64 $\pm$ 28.91 & 2.039 $\pm$ 0.122 & 0.699 $\pm$ 0.021 & Long Cylindrical Kidney \\
+\bottomrule
+\end{tabular*}
+\caption{Physical feature profiles (sample mean $\pm$ std) for the seven clusters from Config~2 (K-Means on 4D PCA).}
+\label{tab:cluster_profiles}
+\end{table*}
+
+We select Config~2 (K-Means on 4D PCA) for the final submission because it leads all internal metrics, removes collinear redundancy, converges deterministically across seeds, and recovers clean, interpretable seed groups. Assignments are saved in \texttt{Dalwai\_DryBeanClusters.csv} (13,612 lines: header \texttt{sample\_id,Class\_id} and rows 1 to 13,611 with cluster IDs $0$--$6$).
+
+\section{Conclusion}
+Both projects show how data hygiene and representation choices drive downstream performance. For spam detection, deduplicating 103 repeated messages prevented fold leakage, and Platt-calibrated Linear SVM ($C=2.0$) reached 0.9401 Spam F1 while allowing a post-hoc threshold shift to $\tau=0.70$ that halved Ham FPR to 0.0094. For dry bean clustering, isolating the target label, standardizing scales, and projecting onto 4D PCA (95.02\% variance) removed size collinearity and enabled K-Means to recover seven stable, physically distinct seed clusters ($\text{mean ARI}=0.9978$).
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{4}
+\bibitem{koklu2020multiclass}
+M.~Koklu and I.~A. Ozkan, ``Multiclass classification of dry beans using computer vision and machine learning techniques,'' \emph{Computers and Electronics in Agriculture}, vol. 174, p. 105507, 2020.
+\bibitem{platt1999probabilistic}
+J.~Platt, ``Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods,'' \emph{Advances in Large Margin Classifiers}, vol.~10, no.~3, pp. 61--74, 1999.
+\bibitem{rousseeuw1987silhouettes}
+P.~J. Rousseeuw, ``Silhouettes: a graphical aid to the interpretation and validation of cluster analysis,'' \emph{Journal of Computational and Applied Mathematics}, vol.~20, pp. 53--65, 1987.
+\bibitem{calinski1974dendrite}
+T.~Cali{\'n}ski and J.~Harabasz, ``A dendrite method for cluster analysis,'' \emph{Communications in Statistics-theory and Methods}, vol.~3, no.~1, pp. 1--27, 1974.
+\end{thebibliography}
+
+\end{document}

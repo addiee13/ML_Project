@@ -1,5 +1,7 @@
 # Machine Learning Course Projects - Specification & Instructions
 
+**Authors & Credit:** All credit for this project goes to **Adam Dalwai**, **Mahean Araf Seam**, and **Ayushman Baliarsingh**.
+
 **Deadline:** December 4th, 11:59 PM  
 **Submission Package:** A single ZIP file containing the Project Report (PDF, max 6 pages), Source Code, README, Presentation Slides, and Final Output Predictions (`LastName_Spam.txt`, `LastName_DryBeanClusters.csv`).
 

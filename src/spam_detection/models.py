@@ -1,19 +1,4 @@
-"""
-Model definitions and vectorizer factory for Spam Email Detection.
-
-Provides:
-- TfidfVectorizer constructor with optimized text representation parameters.
-- Dictionary of candidate models spanning multiple distinct model families:
-  1. Baseline: Multinomial Naive Bayes (MultinomialNB)
-  2. Complement Naive Bayes (ComplementNB)
-  3. Logistic Regression (C=1.0, default L2 regularizer)
-  4. Logistic Regression (C=10.0, tuned regularizer)
-  5. Logistic Regression (C=5.0, class_weight='balanced')
-  6. Linear Support Vector Machine (LinearSVC C=1.0)
-  7. Calibrated Linear Support Vector Machine (LinearSVC C=2.0 via CalibratedClassifierCV)
-  8. Random Forest Classifier (n_estimators=100, random_state=42)
-  9. Stochastic Gradient Descent Classifier (loss='modified_huber', smooth hinge loss)
-"""
+"""TF-IDF vectorizer factory and candidate classifier definitions for Spam Email Detection."""
 
 from typing import Dict, Any
 from sklearn.feature_extraction.text import TfidfVectorizer

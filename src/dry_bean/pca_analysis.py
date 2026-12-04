@@ -1,14 +1,4 @@
-"""
-Principal Component Analysis (PCA) module for Dry Bean Data.
-
-This module handles:
-1. Fitting PCA on all 16 standardized features.
-2. Computing eigenvalues, explained variance ratios, and cumulative explained variance.
-3. Component selection analysis (Kaiser-Guttman criterion, 90% and 95% thresholds).
-4. Exporting PCA variance table to outputs/tables/drybean_pca_variance.csv.
-5. Transforming features to optimal retained component space (n=4, capturing 95.02% variance).
-6. Transforming features to 2D component space for visualization.
-"""
+"""PCA analysis, variance table export, and dimensionality reduction for Dry Bean Clustering."""
 
 import os
 import numpy as np

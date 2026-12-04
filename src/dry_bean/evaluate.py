@@ -1,15 +1,4 @@
-"""
-Evaluation and Profiling module for Dry Bean Clustering.
-
-This module computes:
-1. Internal cluster validation metrics:
-   - Silhouette Score (higher is better, [-1, 1])
-   - Calinski-Harabasz Index (higher is better)
-   - Davies-Bouldin Index (lower is better, >= 0)
-2. Cluster size distribution (counts and percentages).
-3. Comprehensive comparison table across all 4 configurations, exported as CSV and JSON.
-4. Rich cluster morphological profiles (Mean, Std, Median across all 16 original features).
-"""
+"""Internal cluster validation metrics and morphological cluster profiling for Dry Bean Clustering."""
 
 import os
 import json

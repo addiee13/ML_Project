@@ -1,12 +1,4 @@
-"""
-Preprocessing module for Dry Bean Clustering.
-
-This module handles:
-1. Loading the dataset from Excel/CSV.
-2. Data hygiene checks: missing values, duplicates, sample ID continuity.
-3. Feature isolation: strictly excluding 'Class' and preserving 'sample_id'.
-4. Feature standardization using StandardScaler.
-"""
+"""Data loading, validation, and feature standardization for Dry Bean Clustering."""
 
 import os
 import pandas as pd

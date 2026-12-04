@@ -1,22 +1,4 @@
-"""
-Cross-validation evaluation, metrics computation, and visualization module.
-
-Implements:
-1. Stratified 5-Fold Cross Validation with strict data leakage prevention.
-2. Comprehensive evaluation metrics:
-   - Accuracy
-   - Macro-F1
-   - Spam Precision
-   - Spam Recall
-   - Spam F1-Score
-   - Ham False Positive Rate (Ham emails classified as Spam / Total actual Ham emails)
-3. Out-of-fold predictions and probability tracking.
-4. Exporting comparison tables to CSV and JSON.
-5. High-resolution visualizations:
-   - Confusion Matrix (outputs/figures/spam_confusion_matrix.png)
-   - Threshold Tradeoff Curves (outputs/figures/spam_threshold_tradeoff.png)
-   - ROC & Precision-Recall Curves (outputs/figures/spam_roc_pr_curve.png)
-"""
+"""Stratified 5-fold cross-validation, metric export, and evaluation plots for Spam Email Detection."""
 
 import os
 import json

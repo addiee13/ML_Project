@@ -1,14 +1,4 @@
-"""
-Qualitative Error Analysis module for Spam Email Detection.
-
-Extracts, categorizes, and explains out-of-fold False Positives and False Negatives:
-- False Positives (Ham classified as Spam): Costly legitimate email loss.
-- False Negatives (Spam classified as Ham): Missed unsolicited / malicious emails.
-
-Generates:
-- outputs/tables/spam_error_analysis.csv
-- outputs/tables/spam_error_analysis.json
-"""
+"""Qualitative error analysis for out-of-fold false positives and false negatives."""
 
 import os
 import json

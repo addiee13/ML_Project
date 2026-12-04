@@ -1,28 +1,4 @@
-"""
-Master Training, Model Selection, Evaluation, and Prediction Pipeline
-for Project 1: Spam Email Detection.
-
-Executes the entire end-to-end pipeline:
-1. Loads and preprocesses training datasets (train1, train2).
-2. Deduplicates records and logs corpus distributions.
-3. Performs Stratified 5-Fold Cross Validation across candidate models.
-4. Generates model comparison tables (CSV, JSON).
-5. Conducts probability threshold tradeoff analysis.
-6. Generates figures:
-   - Confusion Matrix (outputs/figures/spam_confusion_matrix.png)
-   - Threshold Tradeoff Curves (outputs/figures/spam_threshold_tradeoff.png)
-   - ROC & Precision-Recall Curves (outputs/figures/spam_roc_pr_curve.png)
-7. Performs qualitative error analysis (outputs/tables/spam_error_analysis.csv/.json).
-8. Refits the optimal model on 100% of the training data.
-9. Predicts on test data (spam_test.csv, 6,447 emails).
-10. Validates and saves predictions to:
-    - outputs/Dalwai_Spam.txt (0/1)
-    - outputs/LastName_Spam.txt (0/1)
-    - outputs/Dalwai_Spam_text.txt (ham/spam)
-    - outputs/LastName_Spam_text.txt (ham/spam)
-    - Dalwai_Spam.txt (root directory)
-    - LastName_Spam.txt (root directory)
-"""
+"""Training, cross-validation, evaluation, and test prediction pipeline for Spam Email Detection."""
 
 import os
 import sys
@@ -62,12 +38,10 @@ logger = logging.getLogger(__name__)
 
 
 def main():
-    logger.info("==================================================================")
-    logger.info("Starting Project 1: Spam Email Detection End-to-End Pipeline")
-    logger.info("==================================================================")
+    logger.info("Starting Project 1: Spam Email Detection pipeline")
 
     # 1. Load and clean training data
-    logger.info("\n>>> Step 1: Loading and preprocessing training datasets...")
+    logger.info("Loading and preprocessing training datasets...")
     clean_df, stats = get_combined_clean_training_data()
     
     logger.info("Corpus Statistics:")
@@ -83,7 +57,7 @@ def main():
     y = clean_df['label'].values
 
     # 2. Cross-Validation Evaluation across candidate models
-    logger.info("\n>>> Step 2: Stratified 5-Fold Cross Validation across candidate models...")
+    logger.info("Running Stratified 5-Fold Cross Validation across candidate models...")
     models = get_candidate_models(random_state=RANDOM_SEED)
     vectorizer_factory = get_tfidf_vectorizer
     
@@ -96,9 +70,7 @@ def main():
         random_state=RANDOM_SEED
     )
 
-    logger.info("\n" + "=" * 90)
-    logger.info("MODEL COMPARISON RESULTS (Stratified 5-Fold Cross Validation)")
-    logger.info("=" * 90)
+    logger.info("Model comparison results (Stratified 5-Fold CV):")
     logger.info(
         comparison_df[[
             "Model", "Accuracy_Mean", "Macro_F1_Mean", "Spam_Precision_Mean",
@@ -112,7 +84,7 @@ def main():
     # 3. Model Selection & Probability Tradeoff Analysis
     # Calibrated Linear SVM (C=2.0) delivers top Spam F1 while maintaining low Ham FPR
     best_model_name = "Calibrated Linear SVM (C=2.0)"
-    logger.info(f"\n>>> Step 3: Selected optimal model: '{best_model_name}'")
+    logger.info(f"Selected model: '{best_model_name}'")
     
     best_oof_preds = oof_preds_dict[best_model_name]
     best_oof_probs = oof_probs_dict[best_model_name]
@@ -126,13 +98,13 @@ def main():
     logger.info(tradeoff_df[["Threshold", "Accuracy", "Macro_F1", "Spam_Precision", "Spam_Recall", "Spam_F1", "Ham_FPR", "False_Positives", "False_Negatives"]].to_string(index=False))
 
     # 4. Generate Figures
-    logger.info("\n>>> Step 4: Generating evaluation figures...")
+    logger.info("Generating evaluation figures...")
     plot_confusion_matrix(y, best_oof_preds, best_model_name, "outputs/figures/spam_confusion_matrix.png")
     plot_threshold_tradeoff(tradeoff_df, best_model_name, "outputs/figures/spam_threshold_tradeoff.png")
     plot_roc_pr_curves(y, best_oof_probs, best_model_name, "outputs/figures/spam_roc_pr_curve.png")
 
     # 5. Error Analysis
-    logger.info("\n>>> Step 5: Performing qualitative error analysis...")
+    logger.info("Running qualitative error analysis...")
     generate_error_analysis(
         texts=X,
         y_true=y,
@@ -143,7 +115,7 @@ def main():
     )
 
     # 6. Fit Final Model on 100% Data and Predict on Test Set
-    logger.info("\n>>> Step 6: Refitting optimal model on 100% of clean labeled training data...")
+    logger.info("Refitting selected model on full training data...")
     final_vec = vectorizer_factory()
     X_full_vec = final_vec.fit_transform(X)
     
@@ -151,7 +123,7 @@ def main():
     final_model.fit(X_full_vec, y)
 
     # Load test dataset
-    logger.info("\n>>> Step 7: Generating predictions for spam_test.csv (6,447 rows)...")
+    logger.info("Generating predictions for spam_test.csv (6,447 rows)...")
     test_df = load_and_preprocess_test("datasets/Spam Email Detection/spam_test.csv")
     X_test = test_df['text'].values
     X_test_vec = final_vec.transform(X_test)
@@ -160,7 +132,6 @@ def main():
     
     # We use default threshold 0.50 which achieves peak balanced F1 (0.945)
     test_preds_numeric = (test_probs >= 0.50).astype(int)
-    test_preds_text = np.where(test_preds_numeric == 1, "spam", "ham")
 
     # Verification checks
     expected_rows = 6447
@@ -174,15 +145,12 @@ def main():
     logger.info(f" - Predicted Ham (0): {ham_pred_count:,} ({ham_pred_count/expected_rows:.2%})")
     logger.info(f" - Predicted Spam (1): {spam_pred_count:,} ({spam_pred_count/expected_rows:.2%})")
 
-    # 7. Save prediction files in all required locations
-    logger.info("\n>>> Step 8: Writing prediction files...")
-    
-    # Primary numeric predictions (0 / 1)
+    # 7. Save prediction files
+    logger.info("Writing prediction files...")
+
     file_map_numeric = [
         "outputs/Dalwai_Spam.txt",
-        "outputs/LastName_Spam.txt",
-        "Dalwai_Spam.txt",
-        "LastName_Spam.txt"
+        "Dalwai_Spam.txt"
     ]
     for path in file_map_numeric:
         os.makedirs(os.path.dirname(path) if os.path.dirname(path) else ".", exist_ok=True)
@@ -191,29 +159,14 @@ def main():
                 f.write(f"{pred}\n")
         logger.info(f"Wrote {len(test_preds_numeric)} lines to {path}")
 
-    # Text predictions ('ham' / 'spam') for complete interoperability
-    file_map_text = [
-        "outputs/Dalwai_Spam_text.txt",
-        "outputs/LastName_Spam_text.txt"
-    ]
-    for path in file_map_text:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            for pred in test_preds_text:
-                f.write(f"{pred}\n")
-        logger.info(f"Wrote {len(test_preds_text)} lines to {path}")
-
     # Final verification of file line counts
-    logger.info("\n>>> Step 9: Verifying generated files integrity...")
-    for path in file_map_numeric + file_map_text:
+    for path in file_map_numeric:
         with open(path, "r", encoding="utf-8") as f:
             lines = [line.strip() for line in f if line.strip() != ""]
         assert len(lines) == expected_rows, f"Integrity check failed: {path} has {len(lines)} lines, expected {expected_rows}"
-        logger.info(f"Verified {path}: exactly {len(lines)} valid non-empty lines.")
+        logger.info(f"Verified {path}: {len(lines)} lines.")
 
-    logger.info("\n==================================================================")
-    logger.info("Project 1: Spam Email Detection Pipeline Completed Successfully!")
-    logger.info("==================================================================")
+    logger.info("Project 1: Spam Email Detection pipeline completed.")
 
 
 if __name__ == "__main__":
